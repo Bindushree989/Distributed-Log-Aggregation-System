@@ -14,8 +14,16 @@ print("Secure Log Client Started")
 
 while True:
 
-    priority = input("Enter priority (1-4): ")
-    log = input("Enter log message: ")
+    priority = input("Enter priority (1-4, press Enter for default): ").strip()
+
+    if priority == "":
+        priority = "3"   # default priority
+
+    log = input("Enter log message: ").strip()
+
+    if log == "":
+        print(" Log message cannot be empty")
+        continue
 
     timestamp = str(time.time())
 

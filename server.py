@@ -12,7 +12,7 @@ server.bind(("0.0.0.0", PORT))
 
 server.settimeout(1)
 
-print("Priority Secure Log Server running on port", PORT)
+print("Secure Log Server running on port", PORT)
 
 log_queue = PriorityQueue(maxsize=100)
 
@@ -33,9 +33,20 @@ def verify_message(message):
         ).hexdigest()
 
         if calc_sig == recv_sig:
-            return float(timestamp), int(priority), log
+
+            # Safe priority conversion
+            try:
+                priority = int(priority)
+                if priority < 1 or priority > 4:
+                    priority = 3
+            except:
+                priority = 3
+
+            return float(timestamp), priority, log
+
         else:
             return None
+
     except:
         return None
 
@@ -49,22 +60,22 @@ while True:
         verified = verify_message(message)
 
         if not verified:
-            print("Invalid or tampered message from", addr)
+            print(" Invalid or tampered message from", addr)
             continue
 
         timestamp, priority, log = verified
 
+        # Backpressure
         if log_queue.full():
-            print("Queue full → dropping log")
+            print(" Queue full → dropping log")
             continue
 
-        # PriorityQueue sorts by first value
         log_queue.put((priority, timestamp, addr, log))
 
     except socket.timeout:
         pass
 
-
+    # Process logs
     while not log_queue.empty():
 
         pr, ts, client, msg = log_queue.get()
@@ -78,7 +89,7 @@ while True:
 
         log_count += 1
 
-
+    # Throughput calculation every 10 sec
     current_time = time.time()
     elapsed = current_time - start_time
 
